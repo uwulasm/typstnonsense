@@ -55,6 +55,10 @@
     )
 }
 
+#let repeat(x) = {
+    iterate(x, x => x)
+}
+
 #let collect(iter) = {
     let output = ()
     let value = iter
@@ -72,6 +76,58 @@
     output
 }
 
+#let conjoin(a, iter) = {
+    (
+        v: a,
+        next: () => {
+            (
+                v: iter.v,
+                next: () => {
+                    (iter.next)()
+                },
+                running: iter.running,
+            )
+        },
+        running: true,
+    )
+}
+
+#let zip(a, b) = {
+    (
+        v: (a.v, b.v),
+        next: () => {
+            zip((a.next)(), (b.next)())
+        },
+        running: a.running and b.running,
+    )
+}
+
+#let map(f, iter) = {
+    (
+        v: f(iter.v),
+        next: () => {
+            map(f, (iter.next)())
+        },
+        running: iter.running,
+    )
+}
+
+#let take_while(cond, iter) = {
+    let should_run = true
+
+    if not cond(iter.v) {
+        should_run = false
+    }
+
+    (
+        v: iter.v,
+        next: () => {
+            take_while(cond, (iter.next)())
+        },
+        running: should_run,
+    )
+}
+
 #let v2len(v) = { 
     calc.sqrt(v.x * v.x + v.y * v.y)
 }
@@ -86,5 +142,19 @@
     [#v2len(v) \ ]
     [#((naturals().next)().next)() \ ]
     [#collect(take(5, iterate(1, x => x * 2))) \ ]
-    [#collect(take(5, filter(x => calc.rem(x, 2) == 0, naturals())))]
+    [#collect(take(5, filter(x => calc.rem(x, 2) == 0, naturals()))) \ ]
+    [#collect(take(10, naturals())) \ ]
+    [#collect(take(5, conjoin(69, naturals()))) \ ]
+
+    let first_row = conjoin(1, repeat(0))
+    let next_row = row => map(((a, b)) => a + b, zip(row, conjoin(0, row)))
+    let rows = iterate(first_row, next_row)
+    let pascal = map(row => take_while(x => x != 0, row), rows)
+
+    [#collect(map(x => collect(x), take(10, pascal)))]
+
+    [\ ]
+    for i in collect(take(20, naturals())) {
+        [#i\ ]
+    }
 }
