@@ -1,0 +1,90 @@
+#set page(margin: 1.75in)
+#set par(leading: 0.55em, spacing: 0.55em, first-line-indent: 1.8em, justify: true)
+#set text(font: "New Computer Modern")
+#set heading(numbering: "1.")
+#show heading: set block(above: 1.4em, below: 1em)
+
+#let vector2(x_in, y_in) = {
+    (
+        x: x_in,
+        y: y_in,
+    )
+}
+
+#let iterate(seed, f) = {
+    (
+        v: seed,
+        next: () => {
+            iterate(f(seed), f)
+        },
+        running: true,
+    )
+}
+
+#let naturals() = iterate(0, x => x + 1)
+
+#let take(length, iter, i: 0) = {
+    let should_run = true
+
+    if i >= length {
+        should_run = false
+    }
+
+    (
+        v: iter.v,
+        next: () => {
+            take(length, (iter.next)(), i: i + 1)
+        },
+        running: should_run,
+    )
+}
+
+#let filter(cond, iter) = {
+    let value = iter
+
+    while not cond(value.v) {    
+        value = (value.next)()
+    }
+
+    (
+        v: value.v,
+        next: () => {
+            filter(cond, (value.next)())
+        },
+        running: true,
+    )
+}
+
+#let collect(iter) = {
+    let output = ()
+    let value = iter
+    let i = 0
+    while value.running and i < 25 {
+        output.push(value.v)
+        value = (value.next)()
+        i += 1
+    }
+
+    if i == 25 {
+        output.push("etc.")
+    }
+
+    output
+}
+
+#let v2len(v) = { 
+    calc.sqrt(v.x * v.x + v.y * v.y)
+}
+
+#let lazy(a) = {
+    () => a
+}
+
+#{
+    let v = vector2(1, 1)
+    [#v \ ]
+    [#v2len(v) \ ]
+    [#((naturals().next)().next)() \ ]
+    [#collect(take(5, iterate(1, x => x * 2))) \ ]
+    [#collect(take(5, filter(x => calc.rem(x, 2) == 0, naturals())))]
+}
